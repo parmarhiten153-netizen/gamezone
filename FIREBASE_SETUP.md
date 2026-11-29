@@ -54,6 +54,7 @@ These rules let a signed-in player read and write only the document at `users/{t
 ## What the current cloud sync supports
 
 - Email/password sign-up and login.
+- Password reset email from the login page (requires a valid Firebase email/password account).
 - Google sign-in.
 - Per-user profile document at `users/{uid}`.
 - Favorites and recently played games.
