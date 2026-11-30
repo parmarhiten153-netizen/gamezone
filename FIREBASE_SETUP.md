@@ -8,7 +8,9 @@ This connects real accounts and cloud sync for the GameZone profile. The site re
 2. Select **Add project** and name it `GameZone`.
 3. After it is created, open **Project overview** and add a **Web app**.
 4. Register the app as `GameZone Web`.
-5. Copy the Firebase web configuration object.\n\nThe project ID shown in the existing GameZone Firebase Console is `gamezone-5389b`. The repository config already has this project ID and its default Firebase auth domain prefilled. You still need to copy the exact `apiKey` and `appId` from the registered web app.
+5. Copy the Firebase web configuration object.
+
+The project ID shown in the existing GameZone Firebase Console is `gamezone-5389b`. The repository config already has this project ID and its default Firebase auth domain prefilled. You still need to copy the exact `apiKey` and `appId` from the registered web app.
 
 ## 2. Add the web configuration
 
@@ -60,6 +62,7 @@ These rules let a signed-in player read and write only the document at `users/{t
 - Favorites and recently played games.
 - Best scores for the original GameZone games **Neon Racer 3D** and **Bike Rush 3D**.
 - Best driven distance for **Real Drive 3D**, saved in kilometres with two decimal places.
+- Best survival distance for **Extreme Speed Survival**, saved in kilometres with two decimal places after each crash.
 - **Level Devil** completed-level flags and death count.
 - **Ludo** full board snapshot: current player, dice value/rolled state, all 16 token positions, and each player's finished-token count. Ludo autosaves after rolls and moves, with manual **Save Game** and **Resume Saved** controls.
 - Ludo saves are stored in the signed-in player's `users/{uid}` document under `gameSaves.ludo`. The existing owner-only rule for `users/{uid}` also protects this field; no public database rule is needed.
