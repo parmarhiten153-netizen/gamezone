@@ -27,7 +27,7 @@ scene.add(new THREE.HemisphereLight(0xe5f6ff,0x526040,2.0));const sun=new THREE.
 const mat=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const asphalt=mat(0x303940,.95),lineMat=mat(0xf3f5ed,.4),grass=mat(0x638454),barrier=mat(0xb8c4cc,.3,.6),dark=mat(0x111820,.5,.3),rubber=mat(0x101114,.85),glass= new THREE.MeshStandardMaterial({color:0x152b3a,metalness:.65,roughness:.18}),red=mat(0xe52b3b,.25,.65),chrome=mat(0xadb9c4,.2,.8),glow=new THREE.MeshBasicMaterial({color:0x00cfff});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.BoxGeometry(18,.25,650),asphalt);road.position.set(0,0,-240);road.receiveShadow=true;scene.add(road);
+const road=new THREE.Mesh(new THREE.BoxGeometry(18,.25,1200),asphalt);road.position.set(0,0,-500);road.receiveShadow=true;scene.add(road);
 function box(parent,w,h,d,material,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 for(let z=25;z>-570;z-=12){for(let x of [-4.5,0,4.5]){if(x===0){box(scene,.18,.015,4.4,lineMat,x,.14,z)}else box(scene,.12,.015,4.4,lineMat,x,.14,z)}}
 for(let side of [-1,1]){box(scene,.4,.8,650,barrier,side*9.4,.38,-240);for(let z=30;z>-570;z-=14){box(scene,.15,.9,.25,chrome,side*9.4,.45,z)}}
@@ -61,7 +61,7 @@ if(state.running){state.elapsed+=dt;const boosterZ=-70;if(!state.boosted&&car.po
 if(!state.boosted)state.velocity=Math.min(130,state.velocity+dt*35);else state.velocity=state.braking?Math.max(200,state.velocity-dt*170):Math.min(850,state.velocity+dt*45);
 let forward=state.velocity/3.6;car.position.z-=forward*dt*.22;state.distance+=forward*dt/1000;
 let steer=(state.right?1:0)-(state.left?1:0);state.lane+=steer*dt*8;state.lane*=Math.pow(.96,dt*60);state.lane=Math.max(-7,Math.min(7,state.lane));car.position.x=state.lane;car.rotation.z=-steer*.12;car.rotation.y=-state.lane*.025;
-obstacles.forEach(o=>{o.position.z+=forward*dt*.22;if(o.position.z>10)o.position.z-=600; if(Math.abs(o.position.z-car.position.z)<2.8&&Math.abs(o.position.x-car.position.x)<2.3){state.damage+=dt*55;if(state.damage>=100)crash()}});
+obstacles.forEach(o=>{if(o.position.z>car.position.z+18){o.position.z=car.position.z-600;o.position.x=(Math.random()*12-6)} if(Math.abs(o.position.z-car.position.z)<2.8&&Math.abs(o.position.x-car.position.x)<2.3){state.damage+=dt*55;if(state.damage>=100)crash()}});if(car.position.z<-300)road.position.z=car.position.z-250;
 if(car.position.x>8||car.position.x<-8){state.damage+=dt*30;if(state.damage>=100)crash()}
 $('speed').textContent=Math.round(state.velocity);$('distance').textContent=state.distance.toFixed(2)+' KM';$('damage').textContent=Math.round(state.damage)+'%';$('damageBar').style.width=state.damage+'%';
 }
