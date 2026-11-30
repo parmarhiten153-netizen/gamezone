@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Extreme Speed Survival | GameZone</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101b;color:#fff;font-family:Arial,Helvetica,sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:16px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.panel{background:linear-gradient(135deg,#0a1728dd,#102338cc);border:1px solid #68d9ff44;border-radius:15px;padding:12px 16px;backdrop-filter:blur(10px);box-shadow:0 8px 28px #0005}.logo{font-size:12px;letter-spacing:2px;color:#62e4ff;font-weight:900}.speed{font-size:clamp(32px,6vw,58px);font-weight:1000;line-height:1}.unit{font-size:12px;color:#90b9ca;letter-spacing:2px}.stats{display:flex;gap:10px}.stat strong{display:block;font-size:20px}.stat span{font-size:10px;letter-spacing:1px;color:#8fb5c7}.meter{width:180px;height:7px;background:#273a4a;border-radius:10px;margin-top:8px;overflow:hidden}.meter i{display:block;width:0;height:100%;background:linear-gradient(90deg,#4de2ff,#ff4d6d)}
+#message{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;text-shadow:0 3px 18px #000;max-width:92vw}#message h1{font-size:clamp(30px,7vw,62px);margin:0;color:#fff;letter-spacing:1px}#message p{color:#c7e8f5;font-size:15px;line-height:1.5}.action{pointer-events:auto;border:0;border-radius:12px;padding:14px 24px;background:linear-gradient(100deg,#09cfff,#4368ff);color:white;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 24px #08bfff44}
+#back{pointer-events:auto;text-decoration:none;color:#b9e9ff;font-weight:bold;font-size:13px}.bottom{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto}.ctrl{width:68px;height:60px;border-radius:16px;border:1px solid #9de9ff55;background:#0b1b2cbb;color:#fff;font-size:24px;font-weight:900;touch-action:none}.ctrl:active{background:#1c8fb7}.hint{position:absolute;bottom:18px;right:18px;font-size:11px;color:#a6c6d5;text-align:right}
+@media(max-width:600px){#hud{padding:10px}.panel{padding:9px 11px}.stats{gap:6px}.stat strong{font-size:16px}.meter{width:100px}.bottom{bottom:12px}.ctrl{width:62px;height:56px}.hint{display:none}}
+</style>
+</head>
+<body>
+<div id="hud"><div class="top"><div class="panel"><div class="logo">GAMEZONE / SURVIVAL</div><div class="speed" id="speed">0</div><div class="unit">KM/H</div></div><div class="stats"><div class="panel stat"><span>DISTANCE</span><strong id="distance">0.00 KM</strong></div><div class="panel stat"><span>BEST</span><strong id="best">0.00 KM</strong></div><div class="panel stat"><span>CAR DAMAGE</span><strong id="damage">0%</strong><div class="meter"><i id="damageBar"></i></div></div></div></div>
+<div id="message"><h1>EXTREME SPEED</h1><p>Hit the booster. Reach 850 KM/H. Survive as long as you can.</p><button class="action" id="start">START RUN</button></div>
+<div class="bottom"><button class="ctrl" id="left">◀</button><button class="ctrl" id="brake">▼</button><button class="ctrl" id="right">▶</button></div>
+<div class="hint">A / ← STEER LEFT &nbsp; D / → STEER RIGHT<br>SPACE BRAKE · R RESTART · C CAMERA</div></div>
+<a id="back" href="../../index.html" style="position:fixed;left:16px;bottom:90px">← GAMEZONE</a>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb7d1);scene.fog=new THREE.Fog(0x8bb7d1,90,420);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,900);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f6ff,0x526040,2.0));const sun=new THREE.DirectionalLight(0xfff0d2,3.2);sun.position.set(-40,70,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const asphalt=mat(0x303940,.95),lineMat=mat(0xf3f5ed,.4),grass=mat(0x638454),barrier=mat(0xb8c4cc,.3,.6),dark=mat(0x111820,.5,.3),rubber=mat(0x101114,.85),glass= new THREE.MeshStandardMaterial({color:0x152b3a,metalness:.65,roughness:.18}),red=mat(0xe52b3b,.25,.65),chrome=mat(0xadb9c4,.2,.8),glow=new THREE.MeshBasicMaterial({color:0x00cfff});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.BoxGeometry(18,.25,650),asphalt);road.position.set(0,0,-240);road.receiveShadow=true;scene.add(road);
+function box(parent,w,h,d,material,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+for(let z=25;z>-570;z-=12){for(let x of [-4.5,0,4.5]){if(x===0){box(scene,.18,.015,4.4,lineMat,x,.14,z)}else box(scene,.12,.015,4.4,lineMat,x,.14,z)}}
+for(let side of [-1,1]){box(scene,.4,.8,650,barrier,side*9.4,.38,-240);for(let z=30;z>-570;z-=14){box(scene,.15,.9,.25,chrome,side*9.4,.45,z)}}
+function tree(x,z){let trunk=box(scene,.45,3,.45,mat(0x59452d),x,1.4,z);let crown=new THREE.Mesh(new THREE.ConeGeometry(2.2,5,7),mat(0x3c7045));crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown)}
+for(let z=25;z>-520;z-=24){tree(-17-(Math.random()*7),z);tree(17+Math.random()*7,z-8)}
+// booster arch
+const booster=new THREE.Group();booster.position.set(0,0,-70);scene.add(booster);
+box(booster,1.2,7,.8,glow,-8,3.5,0);box(booster,1.2,7,.8,glow,8,3.5,0);box(booster,17,1,.8,glow,0,7,0);
+for(let x=-6;x<=6;x+=3){let orb=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),new THREE.MeshBasicMaterial({color:0x55eaff}));orb.position.set(x,6.7,0);booster.add(orb)}
+const car=new THREE.Group();scene.add(car);car.position.set(0,.2,0);
+box(car,2.15,.62,4.5,red,0,.65,0);box(car,1.8,.48,2.1,red,0,1.1,-.3);
+let cabin=box(car,1.55,.72,1.75,glass,0,1.42,-.45);cabin.rotation.x=-.08;
+box(car,1.8,.18,1.25,red,0,1.55,-1.35);box(car,2.05,.14,1.1,red,0,.85,1.9);
+for(let side of [-1,1])for(let z of [-1.35,1.35]){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,20),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.15,.48,z);wheel.castShadow=true;car.add(wheel);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.34,12),chrome);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub)}
+for(let side of [-1,1]){box(car,.42,.16,.1,mat(0xfff5c7),side*.75,.78,-2.22);box(car,.4,.2,.1,mat(0xff2638),side*.75,.72,2.25)}
+const obstacles=[];function makeObstacle(z){let g=new THREE.Group();let type=Math.random();if(type<.45){box(g,2.4,1.2,1.2,mat(0xff7a23),0,.65,0);box(g,2.5,.12,1.25,mat(0xf7d74a),0,1.28,0)}else if(type<.75){box(g,3.4,1.6,1.4,mat(0x6d7683),0,.85,0);box(g,3.5,.15,1.5,mat(0xff3648),0,1.7,0)}else{let p=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.5,5),mat(0x9a3030));p.position.y=1.25;g.add(p)}g.position.set((Math.random()*12-6),0,z);scene.add(g);obstacles.push(g);return g}
+for(let i=0;i<18;i++)makeObstacle(-100-i*28);
+const state={running:false,boosted:false,velocity:0,lane:0,distance:0,damage:0,cam:0,braking:false,left:false,right:false,elapsed:0};
+let best=Number(localStorage.getItem('gzone_speed_best')||0);document.querySelector('#best').textContent=best.toFixed(2)+' KM';
+const $=id=>document.getElementById(id);
+function reset(){state.running=true;state.boosted=false;state.velocity=0;state.lane=0;state.distance=0;state.damage=0;state.elapsed=0;car.position.set(0,.2,0);obstacles.forEach((o,i)=>o.position.z=-110-i*28);$('damage').textContent='0%';$('damageBar').style.width='0%';$('message').style.display='none'}
+$('start').onclick=reset;
+$('left').onpointerdown=()=>state.left=true;$('left').onpointerup=$('left').onpointerleave=()=>state.left=false;
+$('right').onpointerdown=()=>state.right=true;$('right').onpointerup=$('right').onpointerleave=()=>state.right=false;
+$('brake').onpointerdown=()=>state.braking=true;$('brake').onpointerup=$('brake').onpointerleave=()=>state.braking=false;
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')state.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')state.right=true;if(e.key===' '||e.key==='ArrowDown')state.braking=true;if(e.key.toLowerCase()==='r')reset();if(e.key.toLowerCase()==='c')state.cam=(state.cam+1)%3});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')state.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')state.right=false;if(e.key===' '||e.key==='ArrowDown')state.braking=false});
+function crash(){state.running=false;best=Math.max(best,state.distance);localStorage.setItem('gzone_speed_best',best);$('best').textContent=best.toFixed(2)+' KM';$('message').innerHTML='<h1>CRASHED!</h1><p>Distance survived: <b>'+state.distance.toFixed(2)+' KM</b><br>Best: '+best.toFixed(2)+' KM</p><button class="action" id="again">TRY AGAIN</button>'; $('message').style.display='block';$('again').onclick=reset}
+let last=performance.now();function loop(now){let dt=Math.min((now-last)/1000,.04);last=now;
+if(state.running){state.elapsed+=dt;const boosterZ=-70;if(!state.boosted&&car.position.z<boosterZ+3){state.boosted=true;state.velocity=850}
+if(!state.boosted)state.velocity=Math.min(130,state.velocity+dt*35);else state.velocity=state.braking?Math.max(200,state.velocity-dt*170):Math.min(850,state.velocity+dt*45);
+let forward=state.velocity/3.6;car.position.z-=forward*dt*.22;state.distance+=forward*dt/1000;
+let steer=(state.right?1:0)-(state.left?1:0);state.lane+=steer*dt*8;state.lane*=Math.pow(.96,dt*60);state.lane=Math.max(-7,Math.min(7,state.lane));car.position.x=state.lane;car.rotation.z=-steer*.12;car.rotation.y=-state.lane*.025;
+obstacles.forEach(o=>{o.position.z+=forward*dt*.22;if(o.position.z>10)o.position.z-=600; if(Math.abs(o.position.z-car.position.z)<2.8&&Math.abs(o.position.x-car.position.x)<2.3){state.damage+=dt*55;if(state.damage>=100)crash()}});
+if(car.position.x>8||car.position.x<-8){state.damage+=dt*30;if(state.damage>=100)crash()}
+$('speed').textContent=Math.round(state.velocity);$('distance').textContent=state.distance.toFixed(2)+' KM';$('damage').textContent=Math.round(state.damage)+'%';$('damageBar').style.width=state.damage+'%';
+}
+let target=new THREE.Vector3(car.position.x,3.8,car.position.z+9),look=new THREE.Vector3(car.position.x,1,car.position.z-14);
+if(state.cam===1){target.set(car.position.x,2.5,car.position.z+2.8);look.set(car.position.x,1,car.position.z-12)}else if(state.cam===2){target.set(car.position.x+12,5,car.position.z+10);look.set(car.position.x,1,car.position.z-10)}
+camera.position.lerp(target,.08);camera.lookAt(look);renderer.render(scene,camera);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
