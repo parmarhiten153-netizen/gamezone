@@ -27,7 +27,9 @@
 </section>
 <section class="card">
 <h2>Your gaming profile</h2><p class="sub">Favorites, recent games and supported progress appear here. Cloud sync starts after Firebase setup.</p>
-<div class="profile"><strong id="profileName">Guest player</strong><br><span id="cloudStatus" class="muted">Guest mode: this browser only.</span><br>Favorite games: <strong id="favcount">0</strong><br>Recently played: <strong id="recentcount">0</strong><hr>
+<div class="profile"><strong id="profileName">Guest player</strong><br><span id="profileEmail" class="muted"></span><br><span id="cloudStatus" class="muted">Guest mode: this browser only.</span><br>
+<div id="profileEditor" hidden style="margin:12px 0"><label for="editDisplayName" class="muted">Change gamer name</label><input class="input" id="editDisplayName" maxlength="40" placeholder="Your gamer name" autocomplete="nickname"><button class="btn alt" type="button" id="saveProfileName">Save profile name</button></div>
+Favorite games: <strong id="favcount">0</strong><br>Recently played: <strong id="recentcount">0</strong><hr>
 <strong>Favorites</strong><div class="list" id="favoriteNames"><span class="muted">No favorites saved yet.</span></div>
 <strong>Recently played</strong><div class="list" id="recentNames"><span class="muted">No games played yet.</span></div><strong>Best scores and supported progress</strong><div class="list" id="bestScores"><span class="muted">No scores saved yet.</span></div>
 </div>
@@ -72,7 +74,10 @@ window.addEventListener("gamezone:cloud-status",event=>{if(event.detail&&event.d
 if(configured){
 onAuthStateChanged(auth,user=>{
 document.getElementById("logout").hidden=!user;
-document.getElementById("profileName").textContent=user?"Signed in as "+(user.displayName||user.email):"Guest player";
+document.getElementById("profileName").textContent=user?(user.displayName||"GameZone player"):"Guest player";
+document.getElementById("profileEmail").textContent=user?(user.email||""):"";
+document.getElementById("profileEditor").hidden=!user;
+document.getElementById("editDisplayName").value=user?(user.displayName||""):"";
 if(user)say("Signed in. Syncing your GameZone profile and supported scores.");
 });
 }else{
@@ -104,6 +109,18 @@ say(messages[error.code]||error.message);
 document.getElementById("google").addEventListener("click",async()=>{
 if(!configured)return say("Firebase config is missing. Follow FIREBASE_SETUP.md and add the web-app config first.");
 try{await signInWithPopup(auth,new GoogleAuthProvider());say("Google login successful.");}catch(error){say(error.message);}
+});
+document.getElementById("saveProfileName").addEventListener("click",async()=>{
+if(!configured||!auth||!auth.currentUser)return say("Please log in first.");
+const name=document.getElementById("editDisplayName").value.trim();
+if(!name)return say("Enter a gamer name first.");
+if(name.length>40)return say("Gamer name must be 40 characters or less.");
+try{
+await updateProfile(auth.currentUser,{displayName:name});
+await setDoc(doc(db,"users",auth.currentUser.uid),{displayName:name,updatedAt:Date.now()},{merge:true});
+document.getElementById("profileName").textContent=name;
+say("Your GameZone profile name has been updated.");
+}catch(error){say(error.message);}
 });
 document.getElementById("logout").addEventListener("click",async()=>{
 if(!auth)return;try{await signOut(auth);say("You are logged out.");}catch(error){say(error.message);}
