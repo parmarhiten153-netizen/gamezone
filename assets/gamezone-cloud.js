@@ -210,6 +210,26 @@ async function initialMerge(user) {
     bestScores: { neonRacer: 0, bikeRush: 0 },
     levelDevil: { completed: {}, deaths: 0 }
   };
+
+  // Carry a guest save into the first GameZone account, but never into a different
+  // account that has previously used this browser.
+  const guestSaves = {};
+  for (const gameId of progressIds) {
+    const guestSave = mayMergeDeviceData
+      ? parseProgress(localStorage.getItem(progressStorageKey(gameId, null)))
+      : null;
+    const cloudSave = parseProgress(
+      remote.gameSaves?.[gameId] ? JSON.stringify(remote.gameSaves[gameId]) : null
+    );
+    const guestTime = Number(guestSave?.savedAt) || 0;
+    const cloudTime = Number(cloudSave?.savedAt) || 0;
+    const chosen = guestSave && guestTime > cloudTime ? guestSave : cloudSave || guestSave;
+    if (chosen) {
+      localStorage.setItem(progressStorageKey(gameId, user.uid), JSON.stringify(chosen));
+    }
+    if (guestSave && guestTime > cloudTime) guestSaves[gameId] = guestSave;
+  }
+
   const merged = {
     favorites: cleanFavorites([...(remote.favorites || []), ...local.favorites]),
     recentGames: mergeRecent(remote.recentGames, local.recentGames),
@@ -220,6 +240,7 @@ async function initialMerge(user) {
     displayName: user.displayName || remote.displayName || "",
     email: user.email || remote.email || "",
     ...merged,
+    ...(Object.keys(guestSaves).length ? { gameSaves: guestSaves } : {}),
     updatedAt: serverTimestamp()
   }, { merge: true });
   applyToDevice(merged);
@@ -269,7 +290,6 @@ if (firebaseConfigured) {
   db = getFirestore(app);
 
   onAuthStateChanged(auth, async user => {
-    if (resolveAuthReady) { resolveAuthReady(user); resolveAuthReady = null; }
     activeUser = user;
     if (stopSnapshot) {
       stopSnapshot();
@@ -277,6 +297,7 @@ if (firebaseConfigured) {
     }
     if (!user) {
       notifyStatus(false, "Signed out. This device keeps its local game data.");
+      if (resolveAuthReady) { resolveAuthReady(null); resolveAuthReady = null; }
       return;
     }
     try {
@@ -292,6 +313,9 @@ if (firebaseConfigured) {
     } catch (error) {
       console.error("GameZone initial cloud sync failed:", error);
       notifyStatus(false, "Could not sync cloud profile: " + error.message);
+    } finally {
+      // Games waiting on authReady can now safely load their cloud save.
+      if (resolveAuthReady) { resolveAuthReady(user); resolveAuthReady = null; }
     }
   });
 
