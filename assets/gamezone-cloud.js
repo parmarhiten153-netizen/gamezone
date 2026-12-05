@@ -290,23 +290,30 @@ if (firebaseConfigured) {
   db = getFirestore(app);
 
   onAuthStateChanged(auth, async user => {
+    const wasSignedIn = !!activeUser;
     activeUser = user;
     if (stopSnapshot) {
       stopSnapshot();
       stopSnapshot = null;
     }
     if (!user) {
-      // Remove the previous account's cached profile data from this browser.
-      // Keep gamezone_active_uid as an ownership marker so a later account
-      // cannot accidentally inherit the signed-out player's favorites/scores.
-      for (const key of [
-        "gamezone_favorites", "gamezone_recent",
-        scoreKeys.neonRacer, scoreKeys.bikeRush, scoreKeys.realDrive,
-        scoreKeys.extremeSpeed, scoreKeys.candyMatch,
-        scoreKeys.levelDevilDone, scoreKeys.levelDevilDeaths
-      ]) localStorage.removeItem(key);
-      window.dispatchEvent(new CustomEvent("gamezone:cloud-updated"));
-      notifyStatus(false, "Signed out. Account-specific profile data was cleared from this browser; cloud data remains in your account.");
+      // Firebase also emits an initial null state on a signed-out page load.
+      // Clear cached account data only on a real signed-in -> signed-out transition,
+      // never on a normal guest visit or page refresh.
+      if (wasSignedIn) {
+        // Keep gamezone_active_uid as an ownership marker so another account
+        // cannot inherit the previous player's favorites or scores.
+        for (const key of [
+          "gamezone_favorites", "gamezone_recent",
+          scoreKeys.neonRacer, scoreKeys.bikeRush, scoreKeys.realDrive,
+          scoreKeys.extremeSpeed, scoreKeys.candyMatch,
+          scoreKeys.levelDevilDone, scoreKeys.levelDevilDeaths
+        ]) localStorage.removeItem(key);
+        window.dispatchEvent(new CustomEvent("gamezone:cloud-updated"));
+      }
+      notifyStatus(false, wasSignedIn
+        ? "Signed out. Account-specific profile data was cleared from this browser; cloud data remains in your account."
+        : "Guest mode. This browser keeps its local game data.");
       if (resolveAuthReady) { resolveAuthReady(null); resolveAuthReady = null; }
       return;
     }
