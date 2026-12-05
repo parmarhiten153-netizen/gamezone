@@ -296,7 +296,17 @@ if (firebaseConfigured) {
       stopSnapshot = null;
     }
     if (!user) {
-      notifyStatus(false, "Signed out. This device keeps its local game data.");
+      // Remove the previous account's cached profile data from this browser.
+      // Keep gamezone_active_uid as an ownership marker so a later account
+      // cannot accidentally inherit the signed-out player's favorites/scores.
+      for (const key of [
+        "gamezone_favorites", "gamezone_recent",
+        scoreKeys.neonRacer, scoreKeys.bikeRush, scoreKeys.realDrive,
+        scoreKeys.extremeSpeed, scoreKeys.candyMatch,
+        scoreKeys.levelDevilDone, scoreKeys.levelDevilDeaths
+      ]) localStorage.removeItem(key);
+      window.dispatchEvent(new CustomEvent("gamezone:cloud-updated"));
+      notifyStatus(false, "Signed out. Account-specific profile data was cleared from this browser; cloud data remains in your account.");
       if (resolveAuthReady) { resolveAuthReady(null); resolveAuthReady = null; }
       return;
     }
