@@ -11,4 +11,6 @@ function draw(){board.innerHTML='';a.forEach((v,i)=>{let b=document.createElemen
 function tap(i){if(busy||moves<=0)return;if(sel<0){sel=i;draw();return}if(i===sel){sel=-1;draw();return}let x=i%N,y=Math.floor(i/N),sx=sel%N,sy=Math.floor(sel/N);if(Math.abs(x-sx)+Math.abs(y-sy)!==1){sel=i;draw();return} [a[i],a[sel]]=[a[sel],a[i]];let m=matches();if(!m.length){[a[i],a[sel]]=[a[sel],a[i]];sel=i;draw();return}moves--;sel=-1;busy=true;resolve()}
 function resolve(){let m=matches();if(!m.length){busy=false;draw();stats();if(moves===0)setTimeout(()=>alert('Game over! Score: '+score),50);return}score+=m.length*10;m.forEach(i=>a[i]=-1);draw();setTimeout(()=>{for(let x=0;x<N;x++){let col=[];for(let y=N-1;y>=0;y--)if(a[y*N+x]>=0)col.push(a[y*N+x]);while(col.length<N)col.push(rand());for(let y=N-1;y>=0;y--)a[y*N+x]=col[N-1-y]}resolve()},170)}
 start();
-</script></body></html>
+</script><script type="module" src="assets/gamezone-play-tracker.js"></script>
+</body><script type="module" src="assets/gamezone-play-tracker.js"></script>
+</html>
