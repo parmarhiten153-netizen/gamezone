@@ -46,7 +46,7 @@ const recent=read("gamezone_recent").filter(x=>catalog[x.id]);
 const fav=read("gamezone_favorites").filter(id=>catalog[id]);
 document.getElementById("recentList").innerHTML=recent.length?recent.map(x=>'<a href="'+catalog[x.id].url+'">'+catalog[x.id].name+'</a>').join(""):'<span class="empty">You haven\'t played any games yet.</span>';
 document.getElementById("favoriteList").innerHTML=fav.length?fav.map(id=>'<a href="'+catalog[id].url+'">'+catalog[id].name+'</a>').join(""):'<span class="empty">Tap ♡ on a game to save it here.</span>';
-document.querySelectorAll(".game").forEach(card=>{const id=card.dataset.id;const btn=card.querySelector(".fav");const active=fav.includes(id);btn.textContent=active?"♥":"♡";btn.setAttribute("aria-pressed",String(active));});
+document.querySelectorAll(".game").forEach(card=>{const id=card.dataset.id;const btn=card.querySelector(".fav");const active=fav.includes(id);btn.textContent=active?"♥":"♡";btn.setAttribute("aria-pressed",String(active));btn.setAttribute("aria-label",(active?"Remove ":"Add ")+card.querySelector("h3").textContent+(active?" from":" to")+" favorites");});
 }
 function toggleFavorite(id){let fav=read("gamezone_favorites");fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];write("gamezone_favorites",fav);renderLists();}
 document.querySelectorAll(".game").forEach(card=>{
