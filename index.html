@@ -60,7 +60,13 @@ document.querySelectorAll(".game").forEach(card=>{const show=card.dataset.name.i
 document.getElementById("gameCount").textContent=visible+" games";
 });
 renderLists();
+// Refresh the homepage when a game page updates recent-play or profile data.
+window.addEventListener("gamezone:data-changed",renderLists);
 window.addEventListener("gamezone:cloud-updated",renderLists);
+// Keep favorites and recent games current when another GameZone tab changes them.
+window.addEventListener("storage",event=>{
+if(event.key==="gamezone_recent"||event.key==="gamezone_favorites")renderLists();
+});
 </script>
 <script type="module" src="assets/gamezone-cloud.js"></script>
 </body>
