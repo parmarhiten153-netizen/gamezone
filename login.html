@@ -38,7 +38,7 @@ Favorite games: <strong id="favcount">0</strong><br>Recently played: <strong id=
 </section>
 </main>
 <script type="module">
-import { auth, db, firebaseConfigured as configured } from "./assets/gamezone-cloud.js";
+import { auth, db, authReady, firebaseConfigured as configured } from "./assets/gamezone-cloud.js";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, updateProfile, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const status=document.getElementById("status");
@@ -85,7 +85,7 @@ say("Firebase is not connected yet. Guest mode works; add the Firebase web confi
 }
 document.getElementById("signup").addEventListener("click",async()=>{
 if(!configured)return say("Firebase config is missing. Follow FIREBASE_SETUP.md and add the web-app config first.");
-try{const name=document.getElementById("displayName").value.trim();const email=document.getElementById("email").value.trim();const password=document.getElementById("password").value;const credential=await createUserWithEmailAndPassword(auth,email,password);if(name)await updateProfile(credential.user,{displayName:name});await setDoc(doc(db,"users",credential.user.uid),{displayName:name,email,favorites:[],recentGames:[],createdAt:Date.now()},{merge:true});say("Account created successfully.");}catch(error){say(error.message);}
+try{const name=document.getElementById("displayName").value.trim();const email=document.getElementById("email").value.trim();const password=document.getElementById("password").value;const credential=await createUserWithEmailAndPassword(auth,email,password);if(name)await updateProfile(credential.user,{displayName:name});await authReady;await setDoc(doc(db,"users",credential.user.uid),{displayName:credential.user.displayName||name,email:credential.user.email||email,createdAt:Date.now()},{merge:true});say("Account created successfully. Your existing guest favorites and recent games have been preserved.");}catch(error){say(error.message);}
 });
 document.getElementById("signin").addEventListener("click",async()=>{
 if(!configured)return say("Firebase config is missing. Follow FIREBASE_SETUP.md and add the web-app config first.");
