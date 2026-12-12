@@ -25,6 +25,27 @@ let syncRunning = false;
 let syncQueued = false;
 let resolveAuthReady;
 export const authReady = new Promise(resolve => { resolveAuthReady = resolve; });
+let lastSyncedUid = null;
+const syncWaiters = new Map();
+
+// Wait for the current account's initial Firestore merge, not merely Firebase's
+// first auth-state callback (which may report a signed-out guest first).
+export function waitForUserSync(user) {
+  if (!user || !firebaseConfigured) return Promise.resolve(false);
+  if (lastSyncedUid === user.uid) return Promise.resolve(true);
+  return new Promise(resolve => {
+    const queue = syncWaiters.get(user.uid) || [];
+    queue.push(resolve);
+    syncWaiters.set(user.uid, queue);
+  });
+}
+
+function finishUserSync(uid, success) {
+  if (success) lastSyncedUid = uid;
+  const queue = syncWaiters.get(uid) || [];
+  syncWaiters.delete(uid);
+  for (const resolve of queue) resolve(success);
+}
 const progressIds = new Set(["ludo"]);
 
 function progressStorageKey(gameId, uid) {
@@ -297,6 +318,7 @@ if (firebaseConfigured) {
       stopSnapshot = null;
     }
     if (!user) {
+      lastSyncedUid = null;
       // Firebase also emits an initial null state on a signed-out page load.
       // Clear cached account data only on a real signed-in -> signed-out transition,
       // never on a normal guest visit or page refresh.
@@ -331,6 +353,8 @@ if (firebaseConfigured) {
       console.error("GameZone initial cloud sync failed:", error);
       notifyStatus(false, "Could not sync cloud profile: " + error.message);
     } finally {
+      // Resolve account-specific waiters only after this user's initial merge attempt.
+      finishUserSync(user.uid, localStorage.getItem("gamezone_active_uid") === user.uid);
       // Games waiting on authReady can now safely load their cloud save.
       if (resolveAuthReady) { resolveAuthReady(user); resolveAuthReady = null; }
     }
