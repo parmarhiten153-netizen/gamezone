@@ -339,8 +339,10 @@ if (firebaseConfigured) {
       if (resolveAuthReady) { resolveAuthReady(null); resolveAuthReady = null; }
       return;
     }
+    let initialSyncSucceeded = false;
     try {
       await initialMerge(user);
+      initialSyncSucceeded = true;
       const ref = doc(db, "users", user.uid);
       stopSnapshot = onSnapshot(ref, snap => {
         if (snap.exists()) applyToDevice(snap.data());
@@ -354,7 +356,7 @@ if (firebaseConfigured) {
       notifyStatus(false, "Could not sync cloud profile: " + error.message);
     } finally {
       // Resolve account-specific waiters only after this user's initial merge attempt.
-      finishUserSync(user.uid, localStorage.getItem("gamezone_active_uid") === user.uid);
+      finishUserSync(user.uid, initialSyncSucceeded);
       // Games waiting on authReady can now safely load their cloud save.
       if (resolveAuthReady) { resolveAuthReady(user); resolveAuthReady = null; }
     }
