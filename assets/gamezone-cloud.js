@@ -311,7 +311,8 @@ if (firebaseConfigured) {
   db = getFirestore(app);
 
   onAuthStateChanged(auth, async user => {
-    const wasSignedIn = !!activeUser;
+    const previousUser = activeUser;
+    const wasSignedIn = !!previousUser;
     activeUser = user;
     if (stopSnapshot) {
       stopSnapshot();
@@ -331,6 +332,11 @@ if (firebaseConfigured) {
           scoreKeys.extremeSpeed, scoreKeys.candyMatch,
           scoreKeys.levelDevilDone, scoreKeys.levelDevilDeaths
         ]) localStorage.removeItem(key);
+        // Remove this account's device-side save copies on logout too.
+        // The Firestore saves remain untouched and are available after next login.
+        for (const gameId of progressIds) {
+          localStorage.removeItem(progressStorageKey(gameId, previousUser.uid));
+        }
         window.dispatchEvent(new CustomEvent("gamezone:cloud-updated"));
       }
       notifyStatus(false, wasSignedIn
