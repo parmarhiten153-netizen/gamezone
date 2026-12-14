@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10182a">
+<title>GameZone | Site Health Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#eef7f7;color:#17202a;font:15px/1.5 Arial,sans-serif}.wrap{max-width:820px;margin:auto}.card{background:#fff;border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #173b4810}h1{margin:0 0 6px}p{color:#65747b}.row{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #edf0f2;padding:12px 0}.name{font-weight:700}.detail{font-size:12px;color:#718087;overflow-wrap:anywhere}.status{font-size:12px;font-weight:800;padding:5px 9px;border-radius:20px;background:#edf0f2}.ok{background:#e4f7eb;color:#16713d}.bad{background:#ffeded;color:#a32929}.warn{background:#fff5dc;color:#855b00}button,a.btn{display:inline-block;border:0;border-radius:10px;padding:11px 16px;background:#5145df;color:#fff;font-weight:800;text-decoration:none;cursor:pointer;margin:8px 8px 0 0}.muted{color:#718087;font-size:13px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="card">
+<h1>🎮 GameZone health check</h1>
+<p>This page checks whether important GameZone files are reachable from the published website. A successful file check does not prove that a game is fully playable.</p>
+<button id="run">Run checks</button>
+<a class="btn" href="./">Back to GameZone</a>
+<div id="summary" class="muted" aria-live="polite">Ready to check this published site.</div>
+</div>
+<section class="card" aria-label="File checks">
+<h2>Published files</h2>
+<div id="results"></div>
+</section>
+<div class="card">
+<h2>How to use</h2>
+<ol>
+<li>Open this page from your GameZone GitHub Pages address.</li>
+<li>Tap <b>Run checks</b>.</li>
+<li>Green means the file returned successfully. Red means the URL failed or returned an unexpected response.</li>
+<li>Open each game separately and test controls on your phone. This checker cannot test gameplay, Firebase sign-in, or cloud saves.</li>
+</ol>
+<p class="muted">Firebase configuration is intentionally not displayed here. Never share passwords or private service-account keys.</p>
+</div>
+</main>
+<script type="module">
+const checks = [
+  {name:"Homepage",path:"index.html",kind:"html",title:"GameZone"},
+  {name:"Login / Profile",path:"login.html",kind:"html",title:"Login"},
+  {name:"Neon Racer 3D",path:"games/neon-racer/index.html",kind:"html",title:"Neon Racer 3D"},
+  {name:"Bike Rush 3D",path:"games/bike-rush/index.html",kind:"html",title:"Bike Rush 3D"},
+  {name:"Real Drive 3D",path:"games/real-drive/index.html",kind:"html",title:"Real Drive 3D"},
+  {name:"Extreme Speed Survival",path:"games/extreme-speed-survival/index.html",kind:"html",title:"Extreme Speed Survival"},
+  {name:"Ludo",path:"ludo.html",kind:"html",title:""},
+  {name:"Candy Match",path:"candy-crush.html",kind:"html",title:""},
+  {name:"Level Devil",path:"level-devil.html",kind:"html",title:""},
+  {name:"Firebase config module",path:"assets/firebase-config.js",kind:"js"},
+  {name:"Cloud sync module",path:"assets/gamezone-cloud.js",kind:"js"},
+  {name:"Recent-play tracker",path:"assets/gamezone-play-tracker.js",kind:"js"}
+];
+const out=document.querySelector("#results"),summary=document.querySelector("#summary"),button=document.querySelector("#run");
+function row(item){const el=document.createElement("div");el.className="row";const left=document.createElement("div");const name=document.createElement("div");name.className="name";name.textContent=item.name;const detail=document.createElement("div");detail.className="detail";detail.textContent=item.path;left.append(name,detail);const badge=document.createElement("span");badge.className="status";badge.textContent="Checking";el.append(left,badge);out.append(el);return badge}
+async function run(){button.disabled=true;out.replaceChildren();summary.textContent="Checking published files…";let passed=0;
+for(const item of checks){const badge=row(item);try{const url=new URL(item.path,location.href);const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);const body=await response.text();if(!body.trim())throw new Error("Empty response");if(item.kind==="html"&&item.title&&!body.toLowerCase().includes(item.title.toLowerCase()))throw new Error("Expected page title marker not found");if(item.kind==="js"&&!body.includes("export"))throw new Error("Expected JavaScript module marker not found");badge.className="status ok";badge.textContent="OK · "+response.status;passed++;
+}catch(error){badge.className="status bad";badge.textContent="FAILED";const detail=badge.previousElementSibling?.querySelector(".detail");if(detail)detail.textContent=item.path+" · "+error.message}}
+summary.textContent=passed+" of "+checks.length+" files passed. This verifies HTTP/file availability only, not interactive game behavior.";button.disabled=false}
+button.addEventListener("click",run);
+</script>
+</body>
+</html>
