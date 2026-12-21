@@ -47,7 +47,8 @@ const checks = [
   {name:"Firebase config module",path:"assets/firebase-config.js",kind:"js",marker:"firebaseConfig"},
   {name:"Cloud sync module",path:"assets/gamezone-cloud.js",kind:"js",marker:"saveGameProgress"},
   {name:"Recent-play tracker",path:"assets/gamezone-play-tracker.js",kind:"js",marker:"gamezone_recent"},
-  {name:"Three.js 3D engine",path:"three.min.js",kind:"js",marker:"WebGLRenderer"}
+  {name:"Three.js 3D engine (local)",path:"three.min.js",kind:"js",marker:"WebGLRenderer"},
+  {name:"Extreme Speed Survival 3D engine (CDN)",path:"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",kind:"js",marker:"WebGLRenderer"}
 ];
 const out=document.querySelector("#results"),summary=document.querySelector("#summary"),button=document.querySelector("#run");
 function row(item){const el=document.createElement("div");el.className="row";const left=document.createElement("div");const name=document.createElement("div");name.className="name";name.textContent=item.name;const detail=document.createElement("div");detail.className="detail";detail.textContent=item.path;left.append(name,detail);const badge=document.createElement("span");badge.className="status";badge.textContent="Checking";el.append(left,badge);out.append(el);return {badge,detail}}
