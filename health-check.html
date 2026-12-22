@@ -22,6 +22,11 @@
 <h2>Published files</h2>
 <div id="results"></div>
 </section>
+<section class="card" aria-label="Browser capability checks">
+<h2>This browser and device</h2>
+<p class="muted">These checks inspect browser capabilities only. They do not launch a game or prove that its controls work.</p>
+<div id="runtimeResults"></div>
+</section>
 <div class="card">
 <h2>How to use</h2>
 <ol>
@@ -56,7 +61,24 @@ async function run(){button.disabled=true;out.replaceChildren();summary.textCont
 for(const item of checks){const {badge,detail}=row(item);try{const url=new URL(item.path,location.href);const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);const body=await response.text();if(!body.trim())throw new Error("Empty response");if(!body.includes(item.marker))throw new Error("Expected content marker not found");if(item.path==="assets/firebase-config.js"&&(/YOUR_FIREBASE_API_KEY|YOUR_FIREBASE_APP_ID/.test(body))){badge.className="status warn";badge.textContent="CONFIG NEEDED";detail.textContent=item.path+" · File is reachable, but Firebase web-app credentials are still placeholders. No key is displayed.";warnings++;}else{badge.className="status ok";badge.textContent="OK · "+response.status;passed++;}
 }catch(error){badge.className="status bad";badge.textContent="FAILED";detail.textContent=item.path+" · "+error.message}}
 summary.textContent=passed+" of "+checks.length+" files passed"+(warnings?", "+warnings+" configuration warning":"")+". Firebase credentials are never displayed. This verifies HTTP/file availability and simple content markers only, not interactive gameplay.";button.disabled=false}
-button.addEventListener("click",run);
+function checkRuntime(){
+  const target=document.querySelector("#runtimeResults");
+  target.replaceChildren();
+  const results=[];
+  let gl=false;
+  try{const canvas=document.createElement("canvas");gl=!!(canvas.getContext("webgl2")||canvas.getContext("webgl")||canvas.getContext("experimental-webgl"));}catch{}
+  results.push({name:"WebGL graphics",ok:gl,detail:gl?"WebGL context is available.":"WebGL is unavailable or blocked; 3D games may not render."});
+  const touch=navigator.maxTouchPoints>0||("ontouchstart" in window);
+  results.push({name:"Touch input",ok:touch,detail:touch?"Touch input is detected.":"No touch input detected; this may be a desktop browser."});
+  results.push({name:"JavaScript modules",ok:"noModule" in document.createElement("script"),detail:("noModule" in document.createElement("script"))?"Module-script feature is supported.":"Module-script feature is not detected."});
+  for(const item of results){
+    const el=document.createElement("div");el.className="row";
+    const left=document.createElement("div");const name=document.createElement("div");name.className="name";name.textContent=item.name;
+    const detail=document.createElement("div");detail.className="detail";detail.textContent=item.detail;left.append(name,detail);
+    const badge=document.createElement("span");badge.className="status "+(item.ok?"ok":"warn");badge.textContent=item.ok?"AVAILABLE":"CHECK";el.append(left,badge);target.append(el);
+  }
+}
+button.addEventListener("click",()=>{run().finally(checkRuntime);});
 </script>
 </body>
 </html>
