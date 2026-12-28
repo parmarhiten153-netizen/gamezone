@@ -2,15 +2,15 @@
 
 This connects real accounts and cloud sync for the GameZone profile. The site remains usable in guest mode before Firebase is configured.
 
-## 1. Create a Firebase project
+## 1. Open the existing Firebase project
 
 1. Open https://console.firebase.google.com/.
-2. Select **Add project** and name it `GameZone`.
-3. After it is created, open **Project overview** and add a **Web app**.
-4. Register the app as `GameZone Web`.
-5. Copy the Firebase web configuration object.
+2. Select the existing project **gamezone-5389b** (GameZone). Do not create a second project if this one is already available in your account.
+3. In Project overview, check whether a Web app named **GameZone Web** is already registered.
+4. If it exists, open its web-app settings and copy its Firebase web configuration. If no Web app exists, add one and register it as **GameZone Web**.
+5. Confirm that the config's `projectId` is `gamezone-5389b`.
 
-The project ID shown in the existing GameZone Firebase Console is `gamezone-5389b`. The repository config already has this project ID and its default Firebase auth domain prefilled. You still need to copy the exact `apiKey` and `appId` from the registered web app.
+The repository already has `projectId` and `authDomain` filled in. The remaining placeholders are `apiKey` and `appId`; copy those exact values from the Web app belonging to this existing project.
 
 ## 2. Add the web configuration
 
